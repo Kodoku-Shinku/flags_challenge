@@ -3,29 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Juego de Banderas</title>
+    <title>FlagQuest · El mundo te desafía</title>
+    <meta name="description" content="Explora el mundo jugando. Reconoce banderas, supera tus marcas y desafía a un amigo con FlagQuest.">
     <link rel="icon" type="image/x-icon" href="assets/images/misc/favicon.ico">
     <link rel="stylesheet" href="src/css/bootstrap.min.css">
     <link rel="stylesheet" href="src/css/styles.css">
-    <style>
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background-color: #f8f9fa;
-        }
-        .btn {
-            width: 200px;
-            margin: 10px;
-        }
-    </style>
+    <link rel="stylesheet" href="src/css/design.css">
 </head>
 <body>
-    <div class="text-center">
-        <h1 class="mb-4">Selecciona el Modo de Juego</h1>
-        <a href="singleplayer.html" class="btn btn-primary">Modo de Un Jugador</a>
-        <a href="multiplayer.html" class="btn btn-secondary">Modo Multijugador</a>
-    </div>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <header class="site-header shell">
+        <a class="brand" href="index.html" aria-label="FlagQuest, inicio"><span class="brand-mark" aria-hidden="true">⚑</span> Flag<span>Quest</span></a>
+        <span class="header-note"><span class="status-dot"></span> Un mundo por descubrir</span>
+    </header>
+    <main id="main" class="shell">
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-copy">
+                <span class="eyebrow">GEOGRAFÍA. INTUICIÓN. DIVERSIÓN.</span>
+                <h1 id="hero-title">El mundo está<br>a un <span class="gradient-text">acierto.</span></h1>
+                <p>Una bandera, un destino. Pon a prueba lo que sabes del mundo y convierte cada ronda en un nuevo descubrimiento.</p>
+                <a class="btn btn-primary hero-cta" href="#modes">Elige tu aventura <span aria-hidden="true">↗</span></a>
+                <div class="hero-facts"><span><strong>254</strong> banderas</span><span><strong>2</strong> modos de juego</span><span><strong>∞</strong> curiosidad</span></div>
+            </div>
+            <div class="world-display" aria-hidden="true">
+                <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+                <div class="world-core">◎<span>EXPLORA EL MUNDO</span></div>
+                <img class="floating-flag flag-jp" src="assets/images/flags/jp.webp" alt="" width="150" height="100">
+                <img class="floating-flag flag-br" src="assets/images/flags/br.webp" alt="" width="150" height="100">
+                <img class="floating-flag flag-es" src="assets/images/flags/es.webp" alt="" width="150" height="100">
+                <img class="floating-flag flag-fr" src="assets/images/flags/fr.webp" alt="" width="150" height="100">
+                <span class="discovery-tag">✦ Tu próxima aventura empieza aquí</span>
+            </div>
+        </section>
+        <section id="modes" class="modes-section" aria-labelledby="modes-title">
+            <div class="section-heading"><div><span class="eyebrow">TÚ ELIGES EL RETO</span><h2 id="modes-title">¿Cómo quieres explorar?</h2></div><p>Sin registros. Sin complicaciones. Solo jugar.</p></div>
+            <div class="mode-grid">
+                <a class="mode-card solo-mode" href="singleplayer.html">
+                    <div class="mode-top"><span class="mode-icon" aria-hidden="true">◎</span><span class="pill">A TU RITMO</span></div>
+                    <h3>Expedición individual</h3><p>Desafía al reloj, descubre pistas y lleva tu mejor racha cada vez más lejos.</p>
+                    <div class="mode-features"><span>3 dificultades</span><span>Pistas</span><span>Estadísticas</span></div>
+                    <span class="mode-link">Comenzar expedición <span aria-hidden="true">→</span></span>
+                </a>
+                <a class="mode-card duo-mode" href="multiplayer.html">
+                    <div class="mode-top"><span class="mode-icon" aria-hidden="true">⚡</span><span class="pill">2 JUGADORES · LOCAL</span></div>
+                    <h3>Duelo de exploradores</h3><p>Un dispositivo, dos rivales. Toma el turno y demuestra quién conoce mejor el mundo.</p>
+                    <div class="mode-features"><span>Por turnos</span><span>Marcador en vivo</span><span>Con amigos</span></div>
+                    <span class="mode-link">Entrar al duelo <span aria-hidden="true">→</span></span>
+                </a>
+            </div>
+        </section>
+        <section class="how-it-works" aria-label="Cómo jugar"><div><span>01</span><h3>Observa la bandera</h3><p>Cada ronda es un nuevo destino.</p></div><div><span>02</span><h3>Escribe tu respuesta</h3><p>Las tildes no son un obstáculo.</p></div><div><span>03</span><h3>Sigue descubriendo</h3><p>Aprende incluso cuando fallas.</p></div></section>
+    </main>
+    <footer class="site-footer shell"><span>FlagQuest · El mundo es tu terreno de juego.</span><span>Hecho para mentes curiosas <span aria-hidden="true">✦</span></span></footer>
 </body>
 </html>
