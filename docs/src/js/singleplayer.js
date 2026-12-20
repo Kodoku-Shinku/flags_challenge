@@ -2,7 +2,7 @@
 
 // Import the flags array from flags.js
 import { flags } from './flags.js';
-import { removeAccents, normalizeAnswer } from './utils.js';
+import { normalizeAnswer, isValidAnswerInput } from './utils.js';
 
 // Variables
 const startButton = document.getElementById('startButton');
@@ -41,7 +41,6 @@ let currentFlagIndex = 0;
 let currentPlayer = null;
 let score = { player: 0 };
 let isGameActive = false;
-let hasAnswered = { player: false };
 let availableFlags = [...flags]; // Create a copy of the flags array
 
 // Mejora: temporizador por pregunta
@@ -53,12 +52,20 @@ let timePerFlagMs = 15000; // 15 segundos en milisegundos
 startButton.addEventListener('click', () => {
     // Reiniciar estado para nueva partida
     score.player = 0;
+    totalFlags = 0;
+    correctFlags = 0;
+    bestStreak = 0;
+    currentStreak = 0;
+    paused = false;
+    pausedRemainingMs = 0;
+    currentPlayer = null;
     updateScore();
     availableFlags = [...flags];
 
     gameArea.style.display = 'block'; // Show the game area
     startButton.style.visibility = 'hidden';
     result.textContent = '';
+    sessionSummary.style.display = 'none';
     loadNextFlag(); // Load the first flag for the game
 });
 
@@ -72,23 +79,16 @@ difficultySelect.addEventListener('change', () => {
     if (val === 'easy') timePerFlagMs = 20000;
     else if (val === 'hard') timePerFlagMs = 10000;
     else timePerFlagMs = 15000;
+    if (currentPlayer !== null && isGameActive) {
+        countdownEnd = Date.now() + timePerFlagMs;
+        startTimer();
+    }
 });
 
 pauseButton.addEventListener('click', () => {
     // Allow resume even if answerInput is disabled; only block if game inactive or no current player
     if (!isGameActive || currentPlayer === null) return;
-    if (!paused) {
-        // Pausar
-        pausedRemainingMs = Math.max(0, countdownEnd - Date.now());
-        clearTimer();
-        paused = true;
-        pauseButton.textContent = 'Reanudar';
-        result.innerHTML = '<span class="text-info">Pausado.</span>';
-
-        // Deshabilitar input y botón de respuesta
-        answerInput.disabled = true;
-        submitAnswerButton.disabled = true;
-    } else {
+    if (paused) {
         // Reanudar
         paused = false;
         pauseButton.textContent = 'Pausar';
@@ -99,6 +99,17 @@ pauseButton.addEventListener('click', () => {
         // Habilitar input y botón de respuesta
         answerInput.disabled = false;
         submitAnswerButton.disabled = false;
+    } else {
+        // Pausar
+        pausedRemainingMs = Math.max(0, countdownEnd - Date.now());
+        clearTimer();
+        paused = true;
+        pauseButton.textContent = 'Reanudar';
+        result.innerHTML = '<span class="text-info">Pausado.</span>';
+
+        // Deshabilitar input y botón de respuesta
+        answerInput.disabled = true;
+        submitAnswerButton.disabled = true;
     }
 });
 
@@ -164,8 +175,8 @@ function clearTimer() {
         timerId = null;
     }
     if (timerBar) {
-        timerBar.style.width = '100%';
-        timerBar.style.backgroundColor = '#28a745';
+        timerBar.value = 100;
+        timerBar.style.color = '#28a745';
         timerBar.classList.remove('timer-stripes','timer-pulse','timer-shake');
     }
     if (timerText) {
@@ -214,15 +225,17 @@ function updateTimerDisplay() {
     const remainingSec = Math.ceil(remainingMs / 1000);
     const ratio = remainingMs / timePerFlagMs;
     const widthPct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
-    if (timerBar) timerBar.style.width = `${widthPct}%`;
+    if (timerBar) {
+        timerBar.value = widthPct;
+    }
     if (timerText) timerText.textContent = `Tiempo: ${formatMmSs(remainingMs)}`;
     // Color dinámico
     if (ratio > 2/3) {
-        timerBar.style.backgroundColor = '#28a745'; // verde
+        timerBar.style.color = '#28a745'; // verde
     } else if (ratio > 1/3) {
-        timerBar.style.backgroundColor = '#ffc107'; // amarillo
+        timerBar.style.color = '#ffc107'; // amarillo
     } else {
-        timerBar.style.backgroundColor = '#dc3545'; // rojo
+        timerBar.style.color = '#dc3545'; // rojo
     }
     // Animaciones condicionales
     if (ratio <= 1/3) {
@@ -245,6 +258,7 @@ function handleTimeOut(flag) {
     flagName.textContent = '';
     answerInput.value = '';
     answerInput.disabled = true;
+    submitAnswerButton.disabled = true;
     playerButton.classList.add('disabled');
     playerButton.disabled = true;
     nextFlagButton.style.display = 'block';
@@ -252,6 +266,7 @@ function handleTimeOut(flag) {
     isGameActive = false;
     pauseButton.disabled = true;
     hintButton.disabled = true;
+    difficultySelect.disabled = false;
     currentStreak = 0;
 }
 
@@ -275,11 +290,13 @@ function loadNextFlag() {
         flagName.textContent = '';
         answerInput.value = '';
         answerInput.disabled = true;
+        submitAnswerButton.disabled = true;
         playerButton.classList.add('disabled');
         playerButton.disabled = true;
         nextFlagButton.style.display = 'none';
         isGameActive = false;
         startButton.style.visibility = 'visible';
+        difficultySelect.disabled = false;
         return;
     }
 
@@ -307,23 +324,26 @@ function loadNextFlag() {
     syncTimerWidthToImage();
     flagName.textContent = '';
     result.textContent = '';
-    if (timerBar) timerBar.style.width = '100%';
-    if (timerBar) timerBar.style.backgroundColor = '#28a745';
+    if (timerBar) {
+        timerBar.value = 100;
+        timerBar.style.color = '#28a745';
+    }
     if (timerText) timerText.textContent = '';
 
     answerInput.value = '';
     answerInput.disabled = true;
+    submitAnswerButton.disabled = true;
 
     playerButton.classList.remove('active', 'disabled');
     playerButton.disabled = false;
     nextFlagButton.style.display = 'none';
 
-    hasAnswered = { player: false };
     isGameActive = true;
     currentPlayer = null;
 
-    hintButton.disabled = false;
-    pauseButton.disabled = false;
+    hintButton.disabled = true;
+    pauseButton.disabled = true;
+    difficultySelect.disabled = false;
 
     totalFlags += 1;
 }
@@ -339,6 +359,10 @@ function handlePlayerClick(player) {
         const button = playerButton;
         button.classList.add('active');
         answerInput.disabled = false;
+        submitAnswerButton.disabled = false;
+        difficultySelect.disabled = true;
+        pauseButton.disabled = false;
+        hintButton.disabled = false;
         answerInput.focus({ preventScroll: true });
         // Inicializar un nuevo fin de cuenta para cada turno
         countdownEnd = Date.now() + timePerFlagMs;
@@ -353,34 +377,35 @@ function handlePlayerClick(player) {
  * Updates the game state based on whether the answer is correct or incorrect.
  */
 function checkAnswer() {
-    if (currentPlayer !== null && isGameActive) {
-        const raw = answerInput.value;
-        const answer = normalizeAnswer(raw);
-        const flag = availableFlags[currentFlagIndex];
-        const correctAnswer = normalizeAnswer(flag.name);
-
-        if (answer === '') {
-            result.innerHTML = '<span class="text-danger">Por favor ingrese una respuesta.</span>';
-            return;
-        }
-
-        if (!/^[a-z\s\-']+$/.test(answer)) {
-            result.innerHTML = '<span class="text-danger">Solo se permiten letras, espacios, guiones y apóstrofes.</span>';
-            return;
-        }
-
-        if (answer === correctAnswer) {
-            handleCorrectAnswer(flag);
-        } else {
-            const remaining = countdownEnd ? countdownEnd - Date.now() : 0;
-            if (remaining > 0) {
-                result.innerHTML = '<span class="text-warning">Incorrecto: inténtalo de nuevo.</span>';
-                answerInput.disabled = false;
-            } else {
-                handleIncorrectAnswer(flag);
-            }
-        }
+    if (currentPlayer === null || !isGameActive) return;
+    const flag = availableFlags[currentFlagIndex];
+    if (!flag) return;
+    if (!paused && countdownEnd && Date.now() >= countdownEnd) {
+        clearTimer();
+        handleTimeOut(flag);
+        return;
     }
+
+    const raw = answerInput.value;
+    if (raw.trim() === '') {
+        result.textContent = 'Por favor, ingrese una respuesta.';
+        return;
+    }
+    if (!isValidAnswerInput(raw)) {
+        result.textContent = 'Solo se permiten letras, espacios, guiones y apóstrofes.';
+        return;
+    }
+
+    if (normalizeAnswer(raw) === normalizeAnswer(flag.name)) {
+        handleCorrectAnswer(flag);
+        return;
+    }
+    if (countdownEnd && countdownEnd > Date.now()) {
+        result.innerHTML = '<span class="text-warning">Incorrecto: inténtalo de nuevo.</span>';
+        answerInput.disabled = false;
+        return;
+    }
+    handleIncorrectAnswer(flag);
 }
 
 /**
@@ -403,11 +428,13 @@ function handleCorrectAnswer(flag) {
     availableFlags.splice(currentFlagIndex, 1);
     nextFlagButton.style.display = 'block';
     answerInput.disabled = true;
+    submitAnswerButton.disabled = true;
     resetPlayer();
     pedroAnimation();
     isGameActive = false;
     pauseButton.disabled = true;
     hintButton.disabled = true;
+    difficultySelect.disabled = false;
 }
 
 /**
@@ -422,18 +449,18 @@ function handleIncorrectAnswer(flag) {
     flagName.textContent = '';
     answerInput.value = '';
     answerInput.disabled = true;
+    submitAnswerButton.disabled = true;
 
     playerButton.classList.add('disabled');
     playerButton.classList.remove('active');
     playerButton.disabled = true;
 
     nextFlagButton.style.display = 'block';
-    playerButton.classList.add('disabled');
-    playerButton.disabled = true;
     availableFlags.splice(currentFlagIndex, 1);
     isGameActive = false;
     pauseButton.disabled = true;
     hintButton.disabled = true;
+    difficultySelect.disabled = false;
     currentStreak = 0;
 }
 
@@ -475,8 +502,8 @@ function pedroAnimation() {
         try {
             correctAnswerAudio.pause();
             correctAnswerAudio.currentTime = 0;
-        } catch (e) {
-            // ignore
+        } catch (error) {
+            console.warn('No se pudo detener el audio de acierto.', error);
         }
         player.classList.add('glow');
         player.classList.remove('animation-active');
@@ -496,6 +523,7 @@ function skipCurrentFlag() {
     flagName.textContent = '';
     answerInput.value = '';
     answerInput.disabled = true;
+    submitAnswerButton.disabled = true;
 
     playerButton.classList.add('disabled');
     playerButton.classList.remove('active');
@@ -507,6 +535,7 @@ function skipCurrentFlag() {
     isGameActive = false;
     pauseButton.disabled = true;
     hintButton.disabled = true;
+    difficultySelect.disabled = false;
     currentStreak = 0;
 }
 

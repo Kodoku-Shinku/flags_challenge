@@ -11,8 +11,10 @@ body, html {
 
 #flagImage {
     width: 520px;
+    max-width: 100%;
     height: auto;
     margin: 20px 0;
+    object-fit: contain;
 }
 
 .scoreText {
@@ -34,31 +36,12 @@ body, html {
 
 /* Imagen del avatar del jugador */
 
-.circle-image::before {
-    /* Se pone el tipo de content cada que se usa el before */
-    content: normal;
-
-    /* Alinear en el centro vertical */
-    top: 50%;
-    /* Alinear a la izquierda */
-    left: 0;
-    /* Ancho del elemento */
-    width: 100%;
-    /* Altura del elemento */
-    height: 50%;
-    /* Color de fondo */
-    background-color: #ff5100;
-    /* Radio de borde */
-    border-radius: 50% 50% 0 0;
-    /*Índice de apilamiento para colocar el elemento detrás de la imagen */
-    z-index: -1;
-}
-
 .circle-image img {
     /* Ancho de la imagen */
-    width: 240px;
+    width: min(240px, 70vw);
     /* Altura de la imagen */
-    height: 240px;
+    height: auto;
+    aspect-ratio: 1;
     /* Ajuste del contenido de la imagen */
     object-fit: cover;
     /* Radio de borde para hacerla circular */
@@ -140,11 +123,22 @@ body, html {
   position: absolute;
   left: 0;
   top: 0;
-  bottom: 0;
   width: 100%;
-  background: #28a745; /* color inicial: verde */
-  transition: width 100ms linear, background-color 150ms linear;
-  /* Striped moving background to imply countdown */
+  height: 100%;
+  margin: 0;
+  border: 0;
+  appearance: none;
+  color: #28a745;
+  background: transparent;
+}
+#timerBar::-webkit-progress-bar {
+  background: transparent;
+  border-radius: 8px;
+}
+#timerBar::-webkit-progress-value,
+#timerBar::-moz-progress-bar {
+  background-color: currentColor;
+  border-radius: 8px;
   background-image: linear-gradient(
     135deg,
     rgba(255,255,255,0.25) 25%,
@@ -156,10 +150,12 @@ body, html {
     rgba(255,255,255,0) 100%
   );
   background-size: 24px 24px;
+  transition: width 100ms linear, background-color 150ms linear;
 }
 
 /* Animate stripes */
-.timer-stripes {
+.timer-stripes::-webkit-progress-value,
+.timer-stripes::-moz-progress-bar {
   animation: timerStripes 1s linear infinite;
 }
 @keyframes timerStripes {
@@ -178,7 +174,7 @@ body, html {
 
 /* Shake on last seconds */
 .timer-shake {
-  animation: timerShake 0.4s linear infinite;
+  animation: timerPulse 1s ease-in-out infinite, timerShake 0.4s linear infinite;
 }
 @keyframes timerShake {
   0% { transform: translateX(0); }
@@ -206,8 +202,21 @@ body, html {
 
 /* Ajustes responsivos opcionales */
 @media (max-width: 576px) {
+  #app { margin-top: 1rem; }
+  #flagImage { margin: 12px 0; }
   #timerBarContainer { width: 85%; height: 16px; }
   #timerText { font-size: 0.8rem; }
+  .player { width: 110px; height: auto; }
+  .circle-image img { width: min(180px, 55vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ANIMACIONES */

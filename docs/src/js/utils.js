@@ -5,11 +5,8 @@
  * Returns an empty string for null/undefined.
  */
 function removeAccents(str) {
-    if (!str && str !== '') return '';
-    return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                 .replace(/\u0301/g, '') // extra safety
-                 .replace(/\u0300/g, '')
-                 .toLowerCase();
+    if (str === null || str === undefined) return '';
+    return String(str).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
 /**
@@ -17,11 +14,15 @@ function removeAccents(str) {
  * Keeps letters a-z, spaces, hyphens and apostrophes.
  */
 function normalizeAnswer(str) {
-    if (!str && str !== '') return '';
-    const cleaned = removeAccents(String(str).trim())
-        .replace(/[^a-z\s\-']/g, '')
-        .replace(/\s+/g, ' ');
-    return cleaned;
+    if (str === null || str === undefined) return '';
+    return removeAccents(String(str).trim()).replace(/\s+/g, ' ');
 }
 
-export { removeAccents, normalizeAnswer };
+/** Accept letters, combining marks, whitespace, hyphens and apostrophes only. */
+function isValidAnswerInput(str) {
+    if (str === null || str === undefined) return false;
+    const value = String(str).trim();
+    return value.length > 0 && /^[\p{L}\p{M}\s'-]+$/u.test(value);
+}
+
+export { removeAccents, normalizeAnswer, isValidAnswerInput };

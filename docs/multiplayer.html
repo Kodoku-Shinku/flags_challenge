@@ -3,81 +3,51 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Juego de Banderas</title>
+    <title>Duelo de exploradores · FlagQuest</title>
     <link rel="icon" type="image/x-icon" href="assets/images/misc/favicon.ico">
-    <link rel="stylesheet" href="src/css/styles.css">
     <link rel="stylesheet" href="src/css/bootstrap.min.css">
+    <link rel="stylesheet" href="src/css/styles.css">
+    <link rel="stylesheet" href="src/css/design.css">
 </head>
 <body>
-    <div id="app" class="container text-center">
-        <div class="row">
-            <div class="col-md-3 align-self-start d-flex flex-column align-items-center justify-content-center">
-                <div class="img-container mb-3">
-                    <img src="assets/images/players/player1.jpg" alt="Jugador 1" class="img-fluid player">
+    <a class="skip-link" href="#app">Saltar al juego</a>
+    <header class="site-header shell"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">⚑</span> Flag<span>Quest</span></a><a class="back-link" href="index.html">← Cambiar modo</a></header>
+    <main id="app" class="shell game-shell">
+        <div class="game-heading"><div><span class="eyebrow">HASTA SEIS EXPLORADORES. UNA BANDERA.</span><h1>Arena multijugador<span class="heading-dot">.</span></h1><p>Pulsa primero para entrar en la cola; si fallas, responde el siguiente.</p></div><span class="pill">⚡ EN LÍNEA</span></div>
+        <section class="game-panel online-panel" aria-label="Sala multijugador">
+            <section id="lobbySetup" class="online-lobby">
+                <span class="waiting-symbol" aria-hidden="true">🌐</span>
+                <h2>Juega con amigos desde cualquier PC</h2>
+                <p>Comparte el código de sala. Necesitaréis conectividad con el servidor del juego.</p>
+                <div class="lobby-form">
+                    <label for="playerNameInput">Tu nombre</label>
+                    <input id="playerNameInput" type="text" maxlength="24" autocomplete="nickname" placeholder="Ej. Alex">
+                    <div class="lobby-actions"><button class="btn btn-primary" id="createRoomButton">Crear sala</button><span>o</span><input id="roomCodeInput" type="text" maxlength="5" autocomplete="off" placeholder="CÓDIGO" aria-label="Código de sala"><button class="btn btn-secondary" id="joinRoomButton">Unirse</button></div>
                 </div>
-                <div id="player1" class="circle-image glow img-container my-3">
-                    <img src="assets/images/avatar/pedro_pedro.png" alt="Jugador 1" class="img-fluid">
-                </div>
-                <div>
-                    <button class="playerButton btn btn-danger btn-custom1 my-3" id="player1Button">Jugador 1</button>
-                </div>
-                <div>
-                    <h1 id="scoreP1"><strong>0</strong></h1>
-                </div>
-            </div>
-
-            <div class="col-md-6 align-self-center text-center">
-                <button class="btn btn-primary mb-4" id="startButton">Iniciar Juego</button>
-                <div id="gameArea" style="display: none;">
-                    <img class="img-fluid rounded mb-4" id="flagImage" src="" alt="Bandera">
-                    <div class="text-center">
-                        <input class="mb-3" type="text" id="answerInput" placeholder="Nombre del país">
-                        <button class="btn btn-primary m-3" id="submitAnswerButton">Enviar Respuesta</button>
-                    </div>
-                    <h5 id="result"></h5>
-                    <h5 id="flagName"></h5> <!-- Added this element for flag name -->
-
-                    <!-- Centering the button with a wrapper div -->
-                    <div class="d-flex justify-content-center my-3">
-                        <button class="btn btn-success" id="nextFlagButton" style="display: none;">Siguiente Bandera</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-3 align-self-start d-flex flex-column align-items-center justify-content-center">
-                <div class="img-container mb-3">
-                    <img src="assets/images/players/player2.jpg" alt="Jugador 2" class="img-fluid player">
-                </div>
-                <div id="player2" class="circle-image glow img-container my-3">
-                    <img src="assets/images/avatar/pedro_pedro.png" alt="Jugador 2" class="img-fluid">
-                </div>
-                <div>
-                    <button class="playerButton btn btn-danger btn-custom1 my-3" id="player2Button">Jugador 2</button>
-                </div>
-                <div>
-                    <h1 id="scoreP2"><strong>0</strong></h1>
-                </div>
-            </div>
-        </div>
-
-        <!-- Nueva fila para mostrar las banderas adivinadas por cada jugador -->
-        <div class="row mt-4">
-            <div class="col-md-6 text-center">
-                <h3>Bandera(s) Adivinada(s) por Jugador 1</h3>
-                <div id="player1Flags" class="d-flex flex-wrap justify-content-center">
-                    <!-- Aquí se agregarán las banderas del Jugador 1 -->
-                </div>
-            </div>
-            <div class="col-md-6 text-center">
-                <h3>Bandera(s) Adivinada(s) por Jugador 2</h3>
-                <div id="player2Flags" class="d-flex flex-wrap justify-content-center">
-                    <!-- Aquí se agregarán las banderas del Jugador 2 -->
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- Elemento de audio justo antes del cierre del body -->
-    <audio id="correctAnswerAudio" src="assets/audio/PEDRO.mp3"></audio>
+            </section>
+            <section id="roomLobby" class="room-lobby" hidden>
+                <div class="room-header"><div><span class="eyebrow">CÓDIGO PARA COMPARTIR</span><strong id="roomCodeDisplay" class="room-code"></strong></div><button id="copyRoomCodeButton" class="btn btn-secondary">Copiar código</button></div>
+                <p id="roomStatus" class="room-status" aria-live="polite">Esperando jugadores…</p>
+                <div id="playerList" class="online-player-list" aria-label="Jugadores en la sala"></div>
+                <button id="startButton" class="btn btn-primary" hidden>Comenzar partida</button>
+                <button id="leaveRoomButton" class="btn btn-secondary">Salir de la sala</button>
+            </section>
+            <section id="gameArea" class="online-game" hidden>
+                <div class="game-toolbar"><span id="roundLabel" class="round-label">RONDA 1</span><span id="queueStatus" class="round-label" aria-live="polite"></span></div>
+                <div class="online-player-list" id="gamePlayerList" aria-label="Marcador de la partida"></div>
+                <div class="flag-stage"><img id="flagImage" alt="Bandera para identificar"></div>
+                <p id="roundMessage" class="room-status" aria-live="polite"></p>
+                <button id="buzzButton" class="btn btn-primary buzz-button" disabled>⚡ Tomar turno</button>
+                <div class="answer-zone"><label for="answerInput">Responde cuando sea tu turno</label><div class="answer-row"><input type="text" id="answerInput" placeholder="Escribe tu respuesta…" autocomplete="off" maxlength="100" disabled><button id="submitAnswerButton" class="btn btn-primary" disabled>Comprobar ↵</button></div><p class="input-help">La respuesta se valida en el servidor; las tildes son opcionales.</p></div>
+                <p id="result" aria-live="polite" aria-atomic="true"></p><p id="flagName"></p>
+                <button id="nextFlagButton" class="btn btn-success" hidden>Siguiente bandera →</button>
+            </section>
+            <output id="connectionMessage" class="connection-message" aria-live="polite"></output>
+        </section>
+        <div class="game-bottom-note">El orden de la cola se decide en el servidor · De 2 a 6 jugadores</div>
+    </main>
+    <footer class="site-footer shell"><span>Un poco de rivalidad. Muchos descubrimientos.</span><a href="singleplayer.html">Explorar en solitario →</a></footer>
+    <script src="/socket.io/socket.io.js"></script>
     <script type="module" src="src/js/multiplayer.js"></script>
     <script type="text/javascript" src="src/js/bootstrap.bundle.min.js"></script>
 </body>
