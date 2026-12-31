@@ -211,7 +211,7 @@ const flags = [
     { url: 'assets/images/flags/sl.webp', name: 'Sierra Leona', code: 'SLE' , continent: 'África' },
     { url: 'assets/images/flags/sm.webp', name: 'San Marino', code: 'SMR' , continent: 'Europa' },
     { url: 'assets/images/flags/sn.webp', name: 'Senegal', code: 'SEN' , continent: 'África' },
-    { url: 'assets/images/flags/so.webp', name: 'Somalia' , code: 'SOM', continent: 'África' },
+    { url: 'assets/images/flags/so.webp', name: 'Somalia', code: 'SOM', continent: 'África' },
     { url: 'assets/images/flags/sr.webp', name: 'Surinam', code: 'SUR' , continent: 'América del Sur' },
     { url: 'assets/images/flags/ss.webp', name: 'Sudán del Sur', code: 'SSD' , continent: 'África' },
     { url: 'assets/images/flags/st.webp', name: 'Santo Tomé y Príncipe', code: 'STP' , continent: 'África' },

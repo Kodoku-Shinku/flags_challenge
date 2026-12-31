@@ -2,8 +2,10 @@
 
 // Import the flags array from flags.js
 import { flags } from './flags.js';
-import { removeAccents, normalizeAnswer } from './utils.js';
+import { normalizeAnswer, isValidAnswerInput } from './utils.js';
+import './online-multiplayer.js';
 
+if (document.getElementById('player1Button')) {
 // Variables
 const startButton = document.getElementById('startButton');
 const gameArea = document.getElementById('gameArea');
@@ -28,6 +30,15 @@ let availableFlags = [...flags]; // Create a copy of the flags array
 
 // Event Listeners
 startButton.addEventListener('click', () => {
+    scores = { player1: 0, player2: 0 };
+    availableFlags = [...flags];
+    document.getElementById('player1Flags').replaceChildren();
+    document.getElementById('player2Flags').replaceChildren();
+    updateScore();
+    result.textContent = '';
+    flagName.textContent = '';
+    startButton.disabled = true;
+    startButton.textContent = 'Partida en curso';
     gameArea.style.display = 'block'; // Show the game area
     loadNextFlag(); // Load the first flag for the game
 });
@@ -38,7 +49,7 @@ submitAnswerButton.addEventListener('click', checkAnswer); // Check the player's
 nextFlagButton.addEventListener('click', loadNextFlag); // Load the next flag
 
 // Enter key handling in the answer input
-answerInput.addEventListener('keypress', event => {
+answerInput.addEventListener('keydown', event => {
     if (event.key === 'Enter') {
         event.preventDefault(); // Prevent the default action
         checkAnswer(); // Check the answer when Enter is pressed
@@ -47,8 +58,9 @@ answerInput.addEventListener('keypress', event => {
 
 // Keyboard keys handling
 document.addEventListener('keydown', event => {
-    if (event.key === 'a') handlePlayerClick(1); // Handle player 1's turn with the 'a' key
-    if (event.key === 'l') handlePlayerClick(2); // Handle player 2's turn with the 'l' key
+    if (event.target === answerInput || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key.toLowerCase() === 'a') handlePlayerClick(1); // Handle player 1's turn with the 'a' key
+    if (event.key.toLowerCase() === 'l') handlePlayerClick(2); // Handle player 2's turn with the 'l' key
 });
 
 /**
@@ -58,7 +70,17 @@ document.addEventListener('keydown', event => {
  */
 function loadNextFlag() {
     if (availableFlags.length === 0) {
-        result.innerHTML = 'No hay más banderas!';
+        result.textContent = `¡Partida terminada! Resultado: Jugador 1, ${scores.player1}; Jugador 2, ${scores.player2}.`;
+        flagImage.removeAttribute('src');
+        answerInput.value = '';
+        answerInput.disabled = true;
+        submitAnswerButton.disabled = true;
+        player1Button.disabled = true;
+        player2Button.disabled = true;
+        nextFlagButton.style.display = 'none';
+        isGameActive = false;
+        startButton.disabled = false;
+        startButton.textContent = 'Jugar de nuevo';
         return;
     }
 
@@ -81,12 +103,12 @@ function loadNextFlag() {
     // On successful load, ensure any previous onerror handler is cleared and sync UI
     flagImage.onload = () => {
         flagImage.onerror = null;
-        syncTimerWidthToImage();
     };
     flagName.textContent = '';
     result.textContent = '';
     answerInput.value = '';
     answerInput.disabled = true;
+    submitAnswerButton.disabled = true;
 
     player1Button.classList.remove('active', 'disabled');
     player2Button.classList.remove('active', 'disabled');
@@ -111,7 +133,8 @@ function handlePlayerClick(player) {
         const button = player === 1 ? player1Button : player2Button;
         button.classList.add('active');
         answerInput.disabled = false;
-        answerInput.focus();
+        submitAnswerButton.disabled = false;
+        answerInput.focus({ preventScroll: true });
     }
 }
 
@@ -121,19 +144,19 @@ function handlePlayerClick(player) {
  */
 function checkAnswer() {
     if (currentPlayer !== null && isGameActive) {
-        const answer = normalizeAnswer(answerInput.value);
+        const rawAnswer = answerInput.value;
+        if (rawAnswer.trim() === '') {
+            result.textContent = 'Por favor, ingrese una respuesta.';
+            return;
+        }
+        if (!isValidAnswerInput(rawAnswer)) {
+            result.textContent = 'Solo se permiten letras, espacios, guiones y apóstrofes.';
+            return;
+        }
+        const answer = normalizeAnswer(rawAnswer);
         const flag = availableFlags[currentFlagIndex];
+        if (!flag) return;
         const correctAnswer = normalizeAnswer(flag.name);
-
-        if (answer === '') {
-            result.innerHTML = '<span class="text-danger">Por favor ingrese una respuesta.</span>';
-            return;
-        }
-
-        if (!/^[a-z\s\-']+$/.test(answer)) {
-            result.innerHTML = '<span class="text-danger">Solo se permiten letras, espacios, guiones y apóstrofes.</span>';
-            return;
-        }
 
         if (answer === correctAnswer) {
             handleCorrectAnswer(flag);
@@ -151,6 +174,12 @@ function checkAnswer() {
 function handleCorrectAnswer(flag) {
     flagName.textContent = flag.name;
     result.innerHTML = '<span class="text-success">¡Correcto!</span>';
+    const earnedFlag = document.createElement('img');
+    earnedFlag.src = flag.url;
+    earnedFlag.alt = flag.name;
+    earnedFlag.title = flag.name;
+    earnedFlag.className = 'collected-flag';
+    document.getElementById(`player${currentPlayer}Flags`).append(earnedFlag);
 
     if (currentPlayer === 1) {
         scores.player1 += 1;
@@ -164,6 +193,7 @@ function handleCorrectAnswer(flag) {
     availableFlags.splice(currentFlagIndex, 1); // Remove the current flag
     nextFlagButton.style.display = 'block'; // Show next flag button
     answerInput.disabled = true;
+    submitAnswerButton.disabled = true;
     resetPlayer();
     isGameActive = false;
 }
@@ -178,6 +208,7 @@ function handleIncorrectAnswer(flag) {
     flagName.textContent = '';
     answerInput.value = '';
     answerInput.disabled = true;
+    submitAnswerButton.disabled = true;
 
     const currentButton = currentPlayer === 1 ? player1Button : player2Button;
     currentButton.classList.add('disabled');
@@ -194,6 +225,7 @@ function handleIncorrectAnswer(flag) {
         player1Button.disabled = true;
         player2Button.disabled = true;
         answerInput.disabled = true;
+        submitAnswerButton.disabled = true;
         availableFlags.splice(currentFlagIndex, 1);
         hasAnswered = { player1: false, player2: false };
         isGameActive = false;
@@ -202,6 +234,7 @@ function handleIncorrectAnswer(flag) {
         const nextPlayerButton = currentPlayer === 1 ? player1Button : player2Button;
         nextPlayerButton.classList.add('active');
         answerInput.disabled = false;
+        submitAnswerButton.disabled = false;
         answerInput.focus();
     }
 }
@@ -249,14 +282,12 @@ function pedroAnimation(playerNumber) {
 
     // After 6 seconds, stop the animation and sound
     setTimeout(() => {
-        try {
-            correctAnswerAudio.pause();
-            correctAnswerAudio.currentTime = 0;
-        } catch (e) {
-            // ignore
-        }
+        correctAnswerAudio.pause();
+        correctAnswerAudio.currentTime = 0;
         playerElement.classList.add('glow');
         playerElement.classList.remove('animation-active');
     }, 6000);
+}
+
 }
 
