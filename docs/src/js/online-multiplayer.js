@@ -17,6 +17,7 @@ const elements = {
 let playerId = null;
 let roomCode = null;
 let lastRound = 0;
+const sessionStorageKey = 'flagquest:sessionToken';
 
 function showMessage(message, type = 'info') {
     elements.connection.textContent = message;
@@ -26,7 +27,10 @@ function showMessage(message, type = 'info') {
 function emitWithAck(event, payload) {
     const args = payload === undefined ? [] : [payload];
     return new Promise(resolve => socket.timeout(7000).emit(event, ...args, (error, response) => {
-        if (error) resolve({ error: 'El servidor no respondió. Comprueba tu conexión e inténtalo de nuevo.' });
+        if (error) resolve({
+            error: 'El servidor no respondió. Comprueba tu conexión e inténtalo de nuevo.',
+            timedOut: true
+        });
         else resolve(response || {});
     }));
 }
@@ -61,6 +65,12 @@ function playerCard(player, index, state) {
     score.className = 'online-score';
     score.textContent = `${player.score} pts`;
     card.append(identity, score);
+    if (!player.connected) {
+        const status = document.createElement('span');
+        status.className = 'muted';
+        status.textContent = 'Desconectado · puede volver durante 10 min';
+        card.append(status);
+    }
     if (state.phase !== 'lobby') {
         const flags = document.createElement('div');
         flags.className = 'online-collected';
@@ -137,9 +147,35 @@ function joinSuccessful(response) {
     if (response.error) return showMessage(response.error, 'error');
     playerId = response.playerId;
     roomCode = response.room.code;
+    localStorage.setItem(sessionStorageKey, response.sessionToken);
     elements.setup.hidden = true;
     showMessage('Sala conectada. Comparte el código con tus amigos.', 'success');
     renderRoom(response.room);
+}
+
+async function leaveRoom() {
+    const response = await emitWithAck('room:leave');
+    if (response.error) {
+        showMessage(response.error, 'error');
+        return false;
+    }
+    localStorage.removeItem(sessionStorageKey);
+    playerId = null;
+    roomCode = null;
+    return true;
+}
+
+async function resumeSavedSession() {
+    const token = localStorage.getItem(sessionStorageKey);
+    if (!token) return;
+    const response = await emitWithAck('room:resume', { token });
+    if (response.error) {
+        if (!response.timedOut) localStorage.removeItem(sessionStorageKey);
+        showMessage(response.error, 'error');
+        return;
+    }
+    joinSuccessful(response);
+    showMessage('Sesión recuperada. Ya estás de vuelta en la partida.', 'success');
 }
 
 elements.create.addEventListener('click', async () => {
@@ -171,7 +207,22 @@ elements.answer.addEventListener('keydown', event => {
     if (event.key === 'Enter') elements.submit.click();
 });
 elements.next.addEventListener('click', () => runAction('game:next'));
-elements.leave.addEventListener('click', () => globalThis.location.reload());
+elements.leave.addEventListener('click', async () => {
+    if (await leaveRoom()) globalThis.location.reload();
+});
+document.addEventListener('click', event => {
+    if (!(event.target instanceof Element) || event.button !== 0
+        || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[href]');
+    if (!link || link.target === '_blank' || link.hasAttribute('download') || !playerId) return;
+    const destination = new URL(link.href, globalThis.location.href);
+    if (destination.origin !== globalThis.location.origin
+        || destination.pathname === globalThis.location.pathname) return;
+    event.preventDefault();
+    void leaveRoom().then(left => {
+        if (left) globalThis.location.assign(destination.href);
+    });
+});
 elements.copy.addEventListener('click', async () => {
     try {
         await navigator.clipboard.writeText(roomCode);
@@ -181,10 +232,21 @@ elements.copy.addEventListener('click', async () => {
     }
 });
 
-socket.on('connect', () => showMessage('Conectado al servidor multijugador.', 'success'));
-socket.on('disconnect', () => showMessage('Conexión perdida. Recarga para volver a entrar en una sala.', 'error'));
+socket.on('connect', () => {
+    if (localStorage.getItem(sessionStorageKey)) resumeSavedSession();
+    else showMessage('Conectado al servidor multijugador.', 'success');
+});
+socket.on('disconnect', () => showMessage('Conexión interrumpida. Volveremos a intentar recuperar tu partida.', 'error'));
 socket.on('connect_error', () => showMessage('No se pudo conectar al servidor. Verifica la dirección y que esté en línea.', 'error'));
 socket.on('room:update', state => {
-    if (!state) return showMessage('La sala se cerró porque no quedan jugadores.', 'error');
+    if (!state) {
+        localStorage.removeItem(sessionStorageKey);
+        return showMessage('La sala se cerró porque no quedan jugadores.', 'error');
+    }
     renderRoom(state);
 });
+
+if (socket.connected) {
+    if (localStorage.getItem(sessionStorageKey)) resumeSavedSession();
+    else showMessage('Conectado al servidor multijugador.', 'success');
+}

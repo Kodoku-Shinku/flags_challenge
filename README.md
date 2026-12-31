@@ -67,5 +67,5 @@ El contenido publicable está en `docs/`. Puede alojarse en GitHub Pages selecci
 ## Notas
 
 - El orden de respuesta es autoritativo: el servidor procesa los pulsadores por orden de llegada. Un jugador solo responde cuando está primero en la cola; al fallar, pasa al siguiente. Cada persona tiene un intento por bandera.
-- Las salas son volátiles y desaparecen al desconectarse el último jugador; no hay cuentas, persistencia, chat ni reconexión automática.
+- Si un jugador pierde la conexión, su plaza y progreso se conservan durante 10 minutos. Al volver a abrir el juego en el mismo navegador, el cliente intenta recuperar la sesión automáticamente; el botón «Salir de la sala» abandona de inmediato. Las salas siguen siendo volátiles: desaparecen si nadie se reconecta durante el periodo de gracia o si sale voluntariamente el último jugador. No hay cuentas, persistencia entre reinicios del servidor, chat ni garantía de conexión mientras el móvil suspende el navegador.
 - El catálogo incluye países y también territorios/dependencias; la clasificación geográfica depende de los datos de `flags.js`.

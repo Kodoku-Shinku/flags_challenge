@@ -71,13 +71,18 @@ function sendRoomUpdate(code) {
     if (room) io.to(code).emit('room:update', rooms.publicRoom(room));
 }
 
+rooms.onDisconnectExpired = code => {
+    const room = rooms.rooms.get(code);
+    io.to(code).emit('room:update', room ? rooms.publicRoom(room) : null);
+};
+
 io.on('connection', socket => {
     socket.on('room:create', (payload, callback = () => {}) => {
         const result = rooms.createRoom({ name: payload?.name, socketId: socket.id });
         if (result.error) return callback({ error: result.error });
         socket.data.roomCode = result.room.code;
         socket.join(result.room.code);
-        callback({ room: result.room, playerId: socket.id });
+        callback({ room: result.room, playerId: socket.id, sessionToken: result.sessionToken });
         sendRoomUpdate(result.room.code);
     });
 
@@ -86,8 +91,26 @@ io.on('connection', socket => {
         if (result.error) return callback({ error: result.error });
         socket.data.roomCode = result.room.code;
         socket.join(result.room.code);
-        callback({ room: result.room, playerId: socket.id });
+        callback({ room: result.room, playerId: socket.id, sessionToken: result.sessionToken });
         sendRoomUpdate(result.room.code);
+    });
+
+    socket.on('room:resume', (payload, callback = () => {}) => {
+        const result = rooms.resumeRoom({ token: payload?.token, socketId: socket.id });
+        if (result.error) return callback({ error: result.error });
+        socket.data.roomCode = result.room.code;
+        socket.join(result.room.code);
+        callback({ room: result.room, playerId: socket.id, sessionToken: result.sessionToken });
+        sendRoomUpdate(result.room.code);
+    });
+
+    socket.on('room:leave', (callback = () => {}) => {
+        const result = rooms.leave(socket.id);
+        if (!result) return callback({ error: 'No formas parte de una sala.' });
+        socket.leave(result.code);
+        delete socket.data.roomCode;
+        callback({ ok: true });
+        if (result.room) io.to(result.code).emit('room:update', result.room);
     });
 
     socket.on('game:start', (callback = () => {}) => {
