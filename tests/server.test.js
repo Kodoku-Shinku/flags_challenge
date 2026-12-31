@@ -51,8 +51,10 @@ test('Socket.IO conecta clientes separados y mantiene el turno y respuesta en se
 
     const host = await emitAck(clients[0], 'room:create', { name: 'Anfitrión' });
     assert.ok(host.room.code);
+    assert.ok(host.sessionToken);
     const guest = await emitAck(clients[1], 'room:join', { code: host.room.code, name: 'Invitado' });
     assert.equal(guest.room.players.length, 2);
+    assert.ok(guest.sessionToken);
     const statePromise = new Promise(resolve => {
         const timer = setTimeout(() => resolve(null), 3000);
         clients[0].on('room:update', function onUpdate(state) {
@@ -71,4 +73,31 @@ test('Socket.IO conecta clientes separados y mantiene el turno y respuesta en se
     assert.equal((await emitAck(clients[1], 'game:buzz')).ok, true);
     assert.equal((await emitAck(clients[0], 'game:answer', 'Respuesta equivocada')).correct, false);
     assert.equal((await emitAck(clients[1], 'game:answer', answer)).correct, true);
+
+    const disconnectedState = new Promise(resolve => {
+        const timer = setTimeout(() => resolve(null), 3000);
+        clients[0].on('room:update', function onUpdate(state) {
+            const guestPlayer = state.players.find(player => player.name === 'Invitado');
+            if (guestPlayer?.connected !== false) return;
+            clearTimeout(timer);
+            clients[0].off('room:update', onUpdate);
+            resolve(state);
+        });
+    });
+    clients[1].disconnect();
+    const afterDisconnect = await disconnectedState;
+    assert.ok(afterDisconnect);
+    assert.equal(afterDisconnect.players.length, 2);
+
+    const returningClient = createClient(`http://127.0.0.1:${port}`);
+    clients.push(returningClient);
+    await once(returningClient, 'connect');
+    const resumed = await emitAck(returningClient, 'room:resume', { token: guest.sessionToken });
+    assert.equal(resumed.room.players.length, 2);
+    assert.equal(resumed.room.players.find(player => player.name === 'Invitado').connected, true);
+
+    assert.equal((await emitAck(clients[0], 'room:leave')).ok, true);
+    assert.equal((await emitAck(returningClient, 'room:leave')).ok, true);
+    const staleSession = await emitAck(clients[0], 'room:resume', { token: guest.sessionToken });
+    assert.match(staleSession.error, /No se encontró/);
 });
